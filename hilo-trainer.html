@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hi-Lo Trainer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --felt: #0d3b2e;
+    --felt-dark: #082820;
+    --gold: #d4af37;
+    --cream: #f5ecd7;
+    --red: #c73e3e;
+    --black: #1a1a1a;
+    --green: #4ade80;
+    --amber: #fbbf24;
+  }
+  html, body {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(ellipse at center, #155043 0%, var(--felt-dark) 100%);
+    color: var(--cream);
+    overflow: hidden;
+    user-select: none;
+  }
+  body { display: flex; align-items: center; justify-content: center; }
+
+  #app { width: 100%; max-width: 960px; padding: 24px; }
+
+  /* Header */
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 24px;
+  }
+  .title {
+    font-size: 28px; font-weight: 300; letter-spacing: 4px;
+    color: var(--gold);
+  }
+  .title b { font-weight: 700; }
+  .subtitle { font-size: 12px; color: #8a9a92; letter-spacing: 2px; text-transform: uppercase; }
+
+  /* Home */
+  .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .mode-card {
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(212,175,55,0.3);
+    border-radius: 8px;
+    padding: 24px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .mode-card:hover {
+    border-color: var(--gold);
+    background: rgba(0,0,0,0.4);
+    transform: translateY(-2px);
+  }
+  .mode-card h3 {
+    font-size: 18px; color: var(--gold); margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .mode-card p { font-size: 13px; line-height: 1.5; color: #b8c4bf; }
+  .mode-card .level { font-size: 11px; color: var(--amber); }
+  .mode-card .best { font-size: 11px; color: #6b8178; margin-top: 8px; }
+
+  /* Card display */
+  .card-stage {
+    display: flex; align-items: center; justify-content: center;
+    height: 320px; margin: 24px 0;
+    position: relative;
+  }
+  .card {
+    width: 100px; height: 140px;
+    background: var(--cream);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 52px; font-weight: bold;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    position: relative;
+  }
+  .card.red { color: var(--red); }
+  .card.black { color: var(--black); }
+  .card .corner {
+    position: absolute;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .card .corner.tl { top: 8px; left: 8px; }
+  .card .corner.br { bottom: 8px; right: 8px; transform: rotate(180deg); }
+  .card .center-suit { font-size: 48px; }
+  .card-small { width: 60px; height: 84px; font-size: 28px; }
+  .card-small .corner { font-size: 11px; }
+
+  .hand { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+  /* Input & prompts */
+  .prompt {
+    text-align: center;
+    font-size: 14px;
+    color: #8a9a92;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .big-question {
+    text-align: center;
+    font-size: 48px;
+    color: var(--cream);
+    margin: 32px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .big-question .label { font-size: 14px; color: #8a9a92; display: block; letter-spacing: 2px; text-transform: uppercase; }
+
+  .answer-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid var(--gold);
+    color: var(--cream);
+    font-size: 64px;
+    text-align: center;
+    font-family: inherit;
+    padding: 16px 0;
+    outline: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn {
+    display: inline-block;
+    background: var(--gold);
+    color: var(--felt-dark);
+    border: none;
+    padding: 14px 32px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: #e8c757; transform: translateY(-1px); }
+  .btn.ghost { background: transparent; border: 1px solid rgba(212,175,55,0.5); color: var(--gold); }
+  .btn.ghost:hover { background: rgba(212,175,55,0.1); }
+
+  .btn-row { display: flex; gap: 12px; justify-content: center; margin-top: 24px; }
+
+  /* HUD */
+  .hud {
+    display: flex; justify-content: space-between;
+    font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+    color: #8a9a92;
+    margin-bottom: 16px;
+  }
+  .hud-item b { color: var(--cream); font-size: 18px; font-variant-numeric: tabular-nums; }
+  .hud-item.correct b { color: var(--green); }
+  .hud-item.wrong b { color: var(--red); }
+
+  /* Feedback */
+  .feedback {
+    text-align: center;
+    font-size: 24px;
+    margin-top: 16px;
+    min-height: 32px;
+    letter-spacing: 2px;
+  }
+  .feedback.correct { color: var(--green); }
+  .feedback.wrong { color: var(--red); }
+
+  /* Speed selector */
+  .speed-row { display: flex; gap: 8px; justify-content: center; margin: 16px 0; }
+  .speed-btn {
+    background: transparent;
+    border: 1px solid rgba(212,175,55,0.3);
+    color: var(--cream);
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .speed-btn.active { background: var(--gold); color: var(--felt-dark); }
+
+  /* Progress bar */
+  .progress {
+    width: 100%; height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--gold);
+    transition: width 0.1s linear;
+  }
+
+  /* Shoe mode table */
+  .table-layout {
+    display: grid; grid-template-columns: 1fr; gap: 16px;
+  }
+  .dealer-row, .player-row {
+    display: flex; gap: 8px; justify-content: center;
+    min-height: 100px;
+    align-items: center;
+  }
+  .row-label {
+    font-size: 10px; color: #6b8178; letter-spacing: 2px;
+    text-transform: uppercase; text-align: center; margin-bottom: 4px;
+  }
+
+  /* Chips */
+  .chip-row {
+    display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+    margin: 24px 0;
+  }
+  .chip {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fff 0%, #888 100%);
+    color: var(--black);
+    font-weight: bold;
+    font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    border: 4px dashed #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    transition: all 0.15s;
+    position: relative;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip:hover { transform: translateY(-4px) scale(1.05); box-shadow: 0 8px 20px rgba(0,0,0,0.6); }
+  .chip[data-val="1"]  { background: radial-gradient(circle at 30% 30%, #fff 0%, #d0d0d0 100%); }
+  .chip[data-val="2"]  { background: radial-gradient(circle at 30% 30%, #ef9b9b 0%, #c73e3e 100%); color: #fff; }
+  .chip[data-val="4"]  { background: radial-gradient(circle at 30% 30%, #8ab4f8 0%, #1a56db 100%); color: #fff; }
+  .chip[data-val="6"]  { background: radial-gradient(circle at 30% 30%, #6ed876 0%, #166534 100%); color: #fff; }
+  .chip[data-val="8"]  { background: radial-gradient(circle at 30% 30%, #2a2a2a 0%, #000 100%); color: var(--gold); }
+  .chip[data-val="12"] { background: radial-gradient(circle at 30% 30%, #f3c56b 0%, #a27226 100%); color: #fff; }
+  .chip[data-val="16"] { background: radial-gradient(circle at 30% 30%, #c499f7 0%, #6d28d9 100%); color: #fff; }
+  .chip[data-val="20"] { background: radial-gradient(circle at 30% 30%, #ff8fa3 0%, #9f1239 100%); color: var(--gold); }
+
+  .chip.correct-flash { animation: pulse-good 0.5s; }
+  .chip.wrong-flash { animation: pulse-bad 0.5s; }
+  @keyframes pulse-good { 0%,100%{transform:none} 50%{transform:scale(1.2);box-shadow:0 0 30px var(--green)} }
+  @keyframes pulse-bad { 0%,100%{transform:none} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+  /* Spread table */
+  .spread-tiers {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+    background: rgba(0,0,0,0.3); padding: 12px; border-radius: 4px;
+    margin: 12px 0;
+    font-size: 12px;
+  }
+  .spread-tier {
+    text-align: center;
+    padding: 8px 4px;
+  }
+  .spread-tier .tc { color: #8a9a92; letter-spacing: 1px; font-size: 10px; }
+  .spread-tier .bet { color: var(--gold); font-size: 16px; font-weight: bold; font-variant-numeric: tabular-nums; }
+
+  .spread-select {
+    display: flex; gap: 8px; justify-content: center; margin: 12px 0;
+  }
+
+  /* Flash */
+  @keyframes flash-in {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .flash { animation: flash-in 0.15s ease-out; }
+
+  .hidden { display: none !important; }
+
+  .back-btn {
+    background: transparent; border: none;
+    color: #8a9a92; cursor: pointer;
+    font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+    padding: 8px 0;
+  }
+  .back-btn:hover { color: var(--gold); }
+
+  .instruction {
+    background: rgba(0,0,0,0.3);
+    border-left: 3px solid var(--gold);
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #c8d3cd;
+    margin-bottom: 16px;
+    border-radius: 4px;
+  }
+  .instruction b { color: var(--gold); }
+
+  .running-count {
+    position: fixed;
+    top: 24px; right: 24px;
+    background: rgba(0,0,0,0.5);
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 14px;
+    color: var(--gold);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .running-count.visible { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- HOME -->
+  <div id="home">
+    <div class="header">
+      <div>
+        <div class="title">HI·<b>LO</b></div>
+        <div class="subtitle">Card Counting Trainer</div>
+      </div>
+      <div style="font-size: 11px; color: #6b8178; letter-spacing: 2px;">
+        <div>2-6 → +1</div>
+        <div>7-9 → &nbsp;0</div>
+        <div>10-A → −1</div>
+      </div>
+    </div>
+
+    <div class="modes">
+      <div class="mode-card" onclick="startMode('countdown')">
+        <h3>1. Speed Count <span class="level">▸</span></h3>
+        <p>A full deck flashes by. Call the final count — should be zero. Build raw speed and the +1/−1 reflex.</p>
+        <div class="best" id="best-countdown"></div>
+      </div>
+      <div class="mode-card" onclick="startMode('pair')">
+        <h3>2. Pair Cancel <span class="level">▸</span></h3>
+        <p>A hand flashes for a moment. Cancel highs with lows at a glance. Enter the net count.</p>
+        <div class="best" id="best-pair"></div>
+      </div>
+      <div class="mode-card" onclick="startMode('truecount')">
+        <h3>3. True Count <span class="level">▸</span></h3>
+        <p>Convert Running Count to True Count under time pressure. RC ÷ decks remaining, rounded.</p>
+        <div class="best" id="best-truecount"></div>
+      </div>
+      <div class="mode-card" onclick="startMode('shoe')">
+        <h3>4. Live Shoe <span class="level">▸</span></h3>
+        <p>Full 6-deck simulation. Maintain RC and TC through real hands. The final exam.</p>
+        <div class="best" id="best-shoe"></div>
+      </div>
+      <div class="mode-card" onclick="startMode('betspread')" style="grid-column: span 2">
+        <h3>5. Bet Spread <span class="level">▸</span></h3>
+        <p>Given the True Count, pick the right bet size. Pick your spread (1-8, 1-12, 1-20) and train bet ramping until it's automatic.</p>
+        <div class="best" id="best-betspread"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COUNTDOWN MODE -->
+  <div id="mode-countdown" class="hidden">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="instruction">
+      A full 52-card deck will flash by. Keep the running count in your head. At the end, enter the final count. <b>It should always be 0</b> — if yours isn't, you dropped cards.
+    </div>
+    <div class="speed-row">
+      <button class="speed-btn" data-speed="800">Slow</button>
+      <button class="speed-btn active" data-speed="500">Normal</button>
+      <button class="speed-btn" data-speed="300">Fast</button>
+      <button class="speed-btn" data-speed="180">Pro</button>
+      <button class="speed-btn" data-speed="100">Vegas</button>
+    </div>
+    <div class="progress"><div class="progress-bar" id="countdown-progress" style="width:0%"></div></div>
+    <div class="hud">
+      <div class="hud-item">Cards left <b id="cd-remaining">52</b></div>
+      <div class="hud-item">Best time <b id="cd-best">—</b></div>
+      <div class="hud-item correct">Streak <b id="cd-streak">0</b></div>
+    </div>
+    <div class="card-stage" id="cd-stage"></div>
+    <div id="cd-answer-panel" class="hidden">
+      <div class="prompt">Final count?</div>
+      <input type="text" class="answer-input" id="cd-input" inputmode="numeric" autocomplete="off">
+      <div class="feedback" id="cd-feedback"></div>
+      <div class="btn-row"><button class="btn" onclick="cd_start()">Next Deck</button></div>
+    </div>
+    <div class="btn-row" id="cd-start-row">
+      <button class="btn" onclick="cd_start()">Deal</button>
+    </div>
+  </div>
+
+  <!-- PAIR MODE -->
+  <div id="mode-pair" class="hidden">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="instruction">
+      A hand flashes briefly. Pair highs with lows mentally — they cancel. Enter the <b>net count</b> of the hand. Speed up as you improve.
+    </div>
+    <div class="speed-row">
+      <button class="speed-btn" data-speed="2000">Easy</button>
+      <button class="speed-btn active" data-speed="1200">Normal</button>
+      <button class="speed-btn" data-speed="700">Fast</button>
+      <button class="speed-btn" data-speed="400">Pro</button>
+    </div>
+    <div class="hud">
+      <div class="hud-item">Round <b id="pair-round">1</b>/20</div>
+      <div class="hud-item correct">Correct <b id="pair-correct">0</b></div>
+      <div class="hud-item wrong">Wrong <b id="pair-wrong">0</b></div>
+    </div>
+    <div class="card-stage" id="pair-stage"></div>
+    <div id="pair-answer-panel" class="hidden">
+      <div class="prompt">Net count of that hand?</div>
+      <input type="text" class="answer-input" id="pair-input" inputmode="numeric" autocomplete="off">
+      <div class="feedback" id="pair-feedback"></div>
+    </div>
+    <div class="btn-row" id="pair-start-row">
+      <button class="btn" onclick="pair_start()">Start</button>
+    </div>
+  </div>
+
+  <!-- TRUE COUNT MODE -->
+  <div id="mode-truecount" class="hidden">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="instruction">
+      Convert the Running Count to True Count. <b>TC = RC ÷ decks remaining</b>, rounded to nearest integer. 20 rapid-fire questions.
+    </div>
+    <div class="hud">
+      <div class="hud-item">Round <b id="tc-round">1</b>/20</div>
+      <div class="hud-item correct">Correct <b id="tc-correct">0</b></div>
+      <div class="hud-item wrong">Wrong <b id="tc-wrong">0</b></div>
+    </div>
+    <div class="big-question">
+      <span class="label">Running Count</span>
+      <span id="tc-rc">+8</span>
+      <span class="label" style="margin-top:16px">Decks Remaining</span>
+      <span id="tc-decks">4</span>
+    </div>
+    <div id="tc-answer-panel">
+      <div class="prompt">True Count?</div>
+      <input type="text" class="answer-input" id="tc-input" inputmode="numeric" autocomplete="off">
+      <div class="feedback" id="tc-feedback"></div>
+    </div>
+    <div class="btn-row" id="tc-start-row">
+      <button class="btn" onclick="tc_start()">Start</button>
+    </div>
+  </div>
+
+  <!-- SHOE MODE -->
+  <div id="mode-shoe" class="hidden">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="instruction">
+      6-deck shoe, 3 players + dealer. Hands deal in sequence. Keep the running count. When prompted (random intervals), you'll be asked for RC or TC. Miss twice and the shoe ends.
+    </div>
+    <div class="hud">
+      <div class="hud-item">Decks played <b id="shoe-played">0.0</b>/6</div>
+      <div class="hud-item">Hands <b id="shoe-hands">0</b></div>
+      <div class="hud-item correct">✓ <b id="shoe-correct">0</b></div>
+      <div class="hud-item wrong">✗ <b id="shoe-wrong">0</b></div>
+    </div>
+    <div class="table-layout">
+      <div>
+        <div class="row-label">Dealer</div>
+        <div class="dealer-row" id="shoe-dealer"></div>
+      </div>
+      <div>
+        <div class="row-label">Players</div>
+        <div class="player-row" id="shoe-players"></div>
+      </div>
+    </div>
+    <div id="shoe-answer-panel" class="hidden">
+      <div class="prompt" id="shoe-prompt">Running Count?</div>
+      <input type="text" class="answer-input" id="shoe-input" inputmode="numeric" autocomplete="off">
+      <div class="feedback" id="shoe-feedback"></div>
+    </div>
+    <div class="btn-row" id="shoe-start-row">
+      <button class="btn" onclick="shoe_start()">Start Shoe</button>
+    </div>
+  </div>
+</div>
+
+  <!-- BET SPREAD MODE -->
+  <div id="mode-betspread" class="hidden">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="instruction">
+      Given a True Count, pick the bet size (in units). Bet the minimum at TC ≤ +1. Ramp up as the count grows. <b>Never bet big on negative counts</b> — that's how bankrolls die.
+    </div>
+    <div class="prompt">Choose your spread</div>
+    <div class="spread-select">
+      <button class="speed-btn active" data-spread="1-8">1-8 Conservative</button>
+      <button class="speed-btn" data-spread="1-12">1-12 Standard</button>
+      <button class="speed-btn" data-spread="1-20">1-20 Aggressive</button>
+    </div>
+    <div class="spread-tiers" id="bs-tiers"></div>
+    <div class="hud">
+      <div class="hud-item">Round <b id="bs-round">1</b>/20</div>
+      <div class="hud-item correct">Correct <b id="bs-correct">0</b></div>
+      <div class="hud-item wrong">Wrong <b id="bs-wrong">0</b></div>
+    </div>
+    <div class="big-question">
+      <span class="label">True Count</span>
+      <span id="bs-tc">—</span>
+    </div>
+    <div class="chip-row" id="bs-chips"></div>
+    <div class="feedback" id="bs-feedback"></div>
+    <div class="btn-row" id="bs-start-row">
+      <button class="btn" onclick="bs_start()">Start</button>
+    </div>
+  </div>
+
+<div class="running-count" id="debug-rc">RC: 0</div>
+
+<script>
+// ============ CORE ============
+const SUITS = ['♠', '♥', '♦', '♣'];
+const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+function cardValue(rank) {
+  if (['2','3','4','5','6'].includes(rank)) return 1;
+  if (['7','8','9'].includes(rank)) return 0;
+  return -1; // 10, J, Q, K, A
+}
+
+function makeDeck(numDecks = 1) {
+  const deck = [];
+  for (let d = 0; d < numDecks; d++) {
+    for (const s of SUITS) {
+      for (const r of RANKS) {
+        deck.push({rank: r, suit: s});
+      }
+    }
+  }
+  // Fisher-Yates shuffle
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function renderCard(card, small = false) {
+  const isRed = card.suit === '♥' || card.suit === '♦';
+  const cls = `card ${small ? 'card-small' : ''} ${isRed ? 'red' : 'black'} flash`;
+  return `<div class="${cls}">
+    <div class="corner tl">${card.rank}<br>${card.suit}</div>
+    <div class="center-suit">${card.suit}</div>
+    <div class="corner br">${card.rank}<br>${card.suit}</div>
+  </div>`;
+}
+
+// ============ STORAGE ============
+const storage = {
+  get(k, def) { try { return JSON.parse(localStorage.getItem('hilo_' + k)) ?? def; } catch { return def; } },
+  set(k, v) { localStorage.setItem('hilo_' + k, JSON.stringify(v)); }
+};
+
+function updateBests() {
+  const cd = storage.get('best_countdown', null);
+  document.getElementById('best-countdown').textContent = cd ? `Best: ${(cd/1000).toFixed(1)}s at ${cd_speedName(storage.get('best_countdown_speed', 500))}` : '';
+  const pair = storage.get('best_pair', null);
+  document.getElementById('best-pair').textContent = pair ? `Best: ${pair}/20` : '';
+  const tc = storage.get('best_truecount', null);
+  document.getElementById('best-truecount').textContent = tc ? `Best: ${tc}/20` : '';
+  const shoe = storage.get('best_shoe', null);
+  document.getElementById('best-shoe').textContent = shoe ? `Best: ${shoe} hands survived` : '';
+  const bs = storage.get('best_betspread', null);
+  document.getElementById('best-betspread').textContent = bs ? `Best: ${bs}/20` : '';
+}
+function cd_speedName(ms) {
+  return {800:'Slow',500:'Normal',300:'Fast',180:'Pro',100:'Vegas'}[ms] || ms+'ms';
+}
+
+// ============ NAV ============
+function goHome() {
+  stopAll();
+  document.querySelectorAll('#app > div').forEach(d => d.classList.add('hidden'));
+  document.getElementById('home').classList.remove('hidden');
+  updateBests();
+}
+function startMode(m) {
+  stopAll();
+  document.getElementById('home').classList.add('hidden');
+  document.getElementById('mode-' + m).classList.remove('hidden');
+  if (m === 'countdown') cd_reset();
+  if (m === 'pair') pair_reset();
+  if (m === 'truecount') tc_reset();
+  if (m === 'shoe') shoe_reset();
+  if (m === 'betspread') bs_reset();
+}
+function stopAll() {
+  if (cd_interval) { clearInterval(cd_interval); cd_interval = null; }
+  if (pair_timeout) { clearTimeout(pair_timeout); pair_timeout = null; }
+  if (shoe_timeout) { clearTimeout(shoe_timeout); shoe_timeout = null; }
+  if (bs_timeout) { clearTimeout(bs_timeout); bs_timeout = null; }
+}
+
+// ============ MODE 1: COUNTDOWN ============
+let cd_interval = null;
+let cd_deck = [];
+let cd_count = 0;
+let cd_startTime = 0;
+let cd_speed = 500;
+let cd_streak = 0;
+
+function cd_reset() {
+  cd_streak = storage.get('streak_countdown', 0);
+  document.getElementById('cd-streak').textContent = cd_streak;
+  document.getElementById('cd-remaining').textContent = 52;
+  document.getElementById('cd-progress').style.width = '0%';
+  document.getElementById('cd-stage').innerHTML = '';
+  document.getElementById('cd-answer-panel').classList.add('hidden');
+  document.getElementById('cd-start-row').classList.remove('hidden');
+  document.getElementById('cd-feedback').textContent = '';
+  const best = storage.get('best_countdown', null);
+  document.getElementById('cd-best').textContent = best ? `${(best/1000).toFixed(1)}s` : '—';
+  document.querySelectorAll('#mode-countdown .speed-btn').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#mode-countdown .speed-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      cd_speed = parseInt(b.dataset.speed);
+    };
+  });
+}
+
+function cd_start() {
+  cd_deck = makeDeck(1);
+  cd_count = 0;
+  cd_startTime = Date.now();
+  document.getElementById('cd-start-row').classList.add('hidden');
+  document.getElementById('cd-answer-panel').classList.add('hidden');
+  document.getElementById('cd-feedback').textContent = '';
+  document.getElementById('cd-input').value = '';
+
+  let idx = 0;
+  cd_interval = setInterval(() => {
+    if (idx >= 52) {
+      clearInterval(cd_interval);
+      cd_interval = null;
+      const elapsed = Date.now() - cd_startTime;
+      cd_showAnswer(elapsed);
+      return;
+    }
+    const card = cd_deck[idx];
+    document.getElementById('cd-stage').innerHTML = renderCard(card);
+    document.getElementById('cd-remaining').textContent = 52 - idx - 1;
+    document.getElementById('cd-progress').style.width = ((idx+1)/52*100) + '%';
+    document.getElementById('debug-rc').textContent = 'RC: ' + (cd_count + cardValue(card.rank));
+    cd_count += cardValue(card.rank); // for debug only
+    idx++;
+  }, cd_speed);
+}
+
+function cd_showAnswer(elapsed) {
+  document.getElementById('cd-stage').innerHTML = '';
+  document.getElementById('cd-answer-panel').classList.remove('hidden');
+  const input = document.getElementById('cd-input');
+  input.value = '';
+  input.focus();
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      const val = parseInt(input.value);
+      const correct = val === 0;
+      const fb = document.getElementById('cd-feedback');
+      if (correct) {
+        fb.textContent = `✓ Correct! ${(elapsed/1000).toFixed(1)}s`;
+        fb.className = 'feedback correct';
+        cd_streak++;
+        const best = storage.get('best_countdown', null);
+        if (!best || elapsed < best) {
+          storage.set('best_countdown', elapsed);
+          storage.set('best_countdown_speed', cd_speed);
+          fb.textContent += ' — NEW BEST';
+        }
+      } else {
+        fb.textContent = `✗ Off by ${val - 0}. Correct: 0`;
+        fb.className = 'feedback wrong';
+        cd_streak = 0;
+      }
+      storage.set('streak_countdown', cd_streak);
+      document.getElementById('cd-streak').textContent = cd_streak;
+      const best = storage.get('best_countdown', null);
+      document.getElementById('cd-best').textContent = best ? `${(best/1000).toFixed(1)}s` : '—';
+      input.onkeydown = null;
+    }
+  };
+}
+
+// ============ MODE 2: PAIR CANCEL ============
+let pair_round = 0;
+let pair_correct = 0;
+let pair_wrong = 0;
+let pair_speed = 1200;
+let pair_timeout = null;
+let pair_currentAnswer = 0;
+
+function pair_reset() {
+  pair_round = 0;
+  pair_correct = 0;
+  pair_wrong = 0;
+  document.getElementById('pair-round').textContent = 1;
+  document.getElementById('pair-correct').textContent = 0;
+  document.getElementById('pair-wrong').textContent = 0;
+  document.getElementById('pair-stage').innerHTML = '';
+  document.getElementById('pair-answer-panel').classList.add('hidden');
+  document.getElementById('pair-start-row').classList.remove('hidden');
+  document.querySelectorAll('#mode-pair .speed-btn').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#mode-pair .speed-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      pair_speed = parseInt(b.dataset.speed);
+    };
+  });
+}
+
+function pair_start() {
+  pair_round = 0;
+  pair_correct = 0;
+  pair_wrong = 0;
+  document.getElementById('pair-correct').textContent = 0;
+  document.getElementById('pair-wrong').textContent = 0;
+  document.getElementById('pair-start-row').classList.add('hidden');
+  pair_nextRound();
+}
+
+function pair_nextRound() {
+  if (pair_round >= 20) {
+    pair_end();
+    return;
+  }
+  pair_round++;
+  document.getElementById('pair-round').textContent = pair_round;
+  document.getElementById('pair-answer-panel').classList.add('hidden');
+
+  const size = 3 + Math.floor(Math.random() * 4); // 3-6 cards
+  const deck = makeDeck(1);
+  const hand = deck.slice(0, size);
+  pair_currentAnswer = hand.reduce((s, c) => s + cardValue(c.rank), 0);
+
+  document.getElementById('pair-stage').innerHTML =
+    `<div class="hand">${hand.map(c => renderCard(c)).join('')}</div>`;
+
+  pair_timeout = setTimeout(() => {
+    document.getElementById('pair-stage').innerHTML = '';
+    pair_showAnswer();
+  }, pair_speed);
+}
+
+function pair_showAnswer() {
+  document.getElementById('pair-answer-panel').classList.remove('hidden');
+  const input = document.getElementById('pair-input');
+  input.value = '';
+  input.focus();
+  const fb = document.getElementById('pair-feedback');
+  fb.textContent = '';
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      const val = parseInt(input.value);
+      if (isNaN(val)) return;
+      input.onkeydown = null;
+      if (val === pair_currentAnswer) {
+        pair_correct++;
+        fb.textContent = `✓ ${pair_currentAnswer >= 0 ? '+' : ''}${pair_currentAnswer}`;
+        fb.className = 'feedback correct';
+      } else {
+        pair_wrong++;
+        fb.textContent = `✗ Correct: ${pair_currentAnswer >= 0 ? '+' : ''}${pair_currentAnswer}`;
+        fb.className = 'feedback wrong';
+      }
+      document.getElementById('pair-correct').textContent = pair_correct;
+      document.getElementById('pair-wrong').textContent = pair_wrong;
+      pair_timeout = setTimeout(pair_nextRound, 900);
+    }
+  };
+}
+
+function pair_end() {
+  document.getElementById('pair-stage').innerHTML =
+    `<div style="text-align:center"><div style="font-size:48px;color:var(--gold)">${pair_correct}/20</div><div style="color:#8a9a92;margin-top:16px;letter-spacing:2px">${pair_correct >= 18 ? 'EXPERT' : pair_correct >= 14 ? 'SOLID' : pair_correct >= 10 ? 'LEARNING' : 'KEEP GRINDING'}</div></div>`;
+  document.getElementById('pair-answer-panel').classList.add('hidden');
+  document.getElementById('pair-start-row').classList.remove('hidden');
+  const best = storage.get('best_pair', 0);
+  if (pair_correct > best) storage.set('best_pair', pair_correct);
+}
+
+// ============ MODE 3: TRUE COUNT ============
+let tc_round = 0;
+let tc_correct = 0;
+let tc_wrong = 0;
+let tc_currentAnswer = 0;
+
+function tc_reset() {
+  tc_round = 0;
+  tc_correct = 0;
+  tc_wrong = 0;
+  document.getElementById('tc-round').textContent = 1;
+  document.getElementById('tc-correct').textContent = 0;
+  document.getElementById('tc-wrong').textContent = 0;
+  document.getElementById('tc-rc').textContent = '—';
+  document.getElementById('tc-decks').textContent = '—';
+  document.getElementById('tc-answer-panel').classList.add('hidden');
+  document.getElementById('tc-start-row').classList.remove('hidden');
+  document.getElementById('tc-feedback').textContent = '';
+}
+
+function tc_start() {
+  tc_round = 0;
+  tc_correct = 0;
+  tc_wrong = 0;
+  document.getElementById('tc-correct').textContent = 0;
+  document.getElementById('tc-wrong').textContent = 0;
+  document.getElementById('tc-start-row').classList.add('hidden');
+  document.getElementById('tc-answer-panel').classList.remove('hidden');
+  tc_nextRound();
+}
+
+function tc_nextRound() {
+  if (tc_round >= 20) { tc_end(); return; }
+  tc_round++;
+  document.getElementById('tc-round').textContent = tc_round;
+  // RC between -15 and +20, decks remaining 0.5 to 6 in 0.5 increments
+  const rc = Math.floor(Math.random() * 36) - 15;
+  const decksRem = (Math.floor(Math.random() * 12) + 1) / 2;
+  tc_currentAnswer = Math.round(rc / decksRem);
+  document.getElementById('tc-rc').textContent = (rc >= 0 ? '+' : '') + rc;
+  document.getElementById('tc-decks').textContent = decksRem;
+  const input = document.getElementById('tc-input');
+  input.value = '';
+  input.focus();
+  const fb = document.getElementById('tc-feedback');
+  fb.textContent = '';
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      const val = parseInt(input.value);
+      if (isNaN(val)) return;
+      input.onkeydown = null;
+      if (val === tc_currentAnswer) {
+        tc_correct++;
+        fb.textContent = `✓ ${tc_currentAnswer >= 0 ? '+' : ''}${tc_currentAnswer}`;
+        fb.className = 'feedback correct';
+      } else {
+        tc_wrong++;
+        fb.textContent = `✗ ${rc}/${decksRem} = ${tc_currentAnswer >= 0 ? '+' : ''}${tc_currentAnswer}`;
+        fb.className = 'feedback wrong';
+      }
+      document.getElementById('tc-correct').textContent = tc_correct;
+      document.getElementById('tc-wrong').textContent = tc_wrong;
+      setTimeout(tc_nextRound, 800);
+    }
+  };
+}
+
+function tc_end() {
+  document.getElementById('tc-answer-panel').classList.add('hidden');
+  document.getElementById('tc-rc').textContent = tc_correct + '/20';
+  document.getElementById('tc-decks').textContent = tc_correct >= 18 ? 'EXPERT' : tc_correct >= 14 ? 'SOLID' : 'PRACTICE';
+  document.getElementById('tc-start-row').classList.remove('hidden');
+  const best = storage.get('best_truecount', 0);
+  if (tc_correct > best) storage.set('best_truecount', tc_correct);
+}
+
+// ============ MODE 4: SHOE ============
+let shoe_deck = [];
+let shoe_rc = 0;
+let shoe_cardsDealt = 0;
+let shoe_totalCards = 312;
+let shoe_hands = 0;
+let shoe_correct = 0;
+let shoe_wrong = 0;
+let shoe_timeout = null;
+let shoe_paused = false;
+
+function shoe_reset() {
+  shoe_deck = [];
+  shoe_rc = 0;
+  shoe_cardsDealt = 0;
+  shoe_hands = 0;
+  shoe_correct = 0;
+  shoe_wrong = 0;
+  shoe_paused = false;
+  document.getElementById('shoe-played').textContent = '0.0';
+  document.getElementById('shoe-hands').textContent = 0;
+  document.getElementById('shoe-correct').textContent = 0;
+  document.getElementById('shoe-wrong').textContent = 0;
+  document.getElementById('shoe-dealer').innerHTML = '';
+  document.getElementById('shoe-players').innerHTML = '';
+  document.getElementById('shoe-answer-panel').classList.add('hidden');
+  document.getElementById('shoe-start-row').classList.remove('hidden');
+  document.getElementById('shoe-feedback').textContent = '';
+}
+
+function shoe_start() {
+  shoe_deck = makeDeck(6);
+  shoe_rc = 0;
+  shoe_cardsDealt = 0;
+  shoe_hands = 0;
+  shoe_correct = 0;
+  shoe_wrong = 0;
+  shoe_paused = false;
+  document.getElementById('shoe-correct').textContent = 0;
+  document.getElementById('shoe-wrong').textContent = 0;
+  document.getElementById('shoe-start-row').classList.add('hidden');
+  shoe_nextHand();
+}
+
+function shoe_nextHand() {
+  // Cut card around 4.5 decks in (75% penetration)
+  if (shoe_cardsDealt >= 234 || shoe_wrong >= 2) {
+    shoe_end();
+    return;
+  }
+  shoe_hands++;
+  document.getElementById('shoe-hands').textContent = shoe_hands;
+
+  // Deal 3 players + dealer, 2 cards each, then dealer draws to 17
+  const dealerHand = [shoe_deck[shoe_cardsDealt++], shoe_deck[shoe_cardsDealt++]];
+  const p1 = [shoe_deck[shoe_cardsDealt++], shoe_deck[shoe_cardsDealt++]];
+  const p2 = [shoe_deck[shoe_cardsDealt++], shoe_deck[shoe_cardsDealt++]];
+  const p3 = [shoe_deck[shoe_cardsDealt++], shoe_deck[shoe_cardsDealt++]];
+
+  // Dealer draws until 17+
+  const dealerTotal = () => {
+    let t = 0, aces = 0;
+    for (const c of dealerHand) {
+      if (c.rank === 'A') { t += 11; aces++; }
+      else if (['J','Q','K'].includes(c.rank)) t += 10;
+      else t += parseInt(c.rank);
+    }
+    while (t > 21 && aces > 0) { t -= 10; aces--; }
+    return t;
+  };
+  while (dealerTotal() < 17 && shoe_cardsDealt < shoe_deck.length) {
+    dealerHand.push(shoe_deck[shoe_cardsDealt++]);
+  }
+
+  // Update RC
+  const allCards = [...dealerHand, ...p1, ...p2, ...p3];
+  for (const c of allCards) shoe_rc += cardValue(c.rank);
+
+  // Render
+  document.getElementById('shoe-dealer').innerHTML = dealerHand.map(c => renderCard(c, true)).join('');
+  document.getElementById('shoe-players').innerHTML =
+    [p1, p2, p3].map(h => `<div style="display:flex;gap:4px;padding:0 8px;border-right:1px dashed rgba(255,255,255,0.1)">${h.map(c => renderCard(c, true)).join('')}</div>`).join('');
+
+  const decksPlayed = shoe_cardsDealt / 52;
+  document.getElementById('shoe-played').textContent = decksPlayed.toFixed(1);
+  document.getElementById('debug-rc').textContent = 'RC: ' + shoe_rc + ' (debug)';
+
+  // Randomly quiz: ~1 in 4 hands, more frequent later in shoe
+  const quizChance = 0.22 + (decksPlayed / 6) * 0.2;
+  if (Math.random() < quizChance && shoe_hands > 1) {
+    shoe_timeout = setTimeout(shoe_quiz, 1500);
+  } else {
+    shoe_timeout = setTimeout(shoe_nextHand, 1400);
+  }
+}
+
+function shoe_quiz() {
+  // Alternate RC and TC questions
+  const askTC = Math.random() < 0.5 && shoe_cardsDealt > 52;
+  const decksRem = Math.max(0.5, Math.round((312 - shoe_cardsDealt) / 52 * 2) / 2);
+  const correctAnswer = askTC ? Math.round(shoe_rc / decksRem) : shoe_rc;
+
+  document.getElementById('shoe-answer-panel').classList.remove('hidden');
+  document.getElementById('shoe-prompt').textContent = askTC
+    ? `True Count? (${decksRem} decks remain)`
+    : 'Running Count?';
+
+  const input = document.getElementById('shoe-input');
+  input.value = '';
+  input.focus();
+  const fb = document.getElementById('shoe-feedback');
+  fb.textContent = '';
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      const val = parseInt(input.value);
+      if (isNaN(val)) return;
+      input.onkeydown = null;
+      if (val === correctAnswer) {
+        shoe_correct++;
+        fb.textContent = `✓ ${correctAnswer >= 0 ? '+' : ''}${correctAnswer}`;
+        fb.className = 'feedback correct';
+      } else {
+        shoe_wrong++;
+        fb.textContent = `✗ Correct: ${correctAnswer >= 0 ? '+' : ''}${correctAnswer}`;
+        fb.className = 'feedback wrong';
+      }
+      document.getElementById('shoe-correct').textContent = shoe_correct;
+      document.getElementById('shoe-wrong').textContent = shoe_wrong;
+      shoe_timeout = setTimeout(() => {
+        document.getElementById('shoe-answer-panel').classList.add('hidden');
+        shoe_nextHand();
+      }, 1500);
+    }
+  };
+}
+
+function shoe_end() {
+  document.getElementById('shoe-dealer').innerHTML = '';
+  const finalMsg = shoe_wrong >= 2 ? 'BUSTED — Count lost' : 'SHOE COMPLETE';
+  document.getElementById('shoe-players').innerHTML =
+    `<div style="text-align:center;padding:32px"><div style="font-size:32px;color:var(--gold)">${finalMsg}</div><div style="color:#8a9a92;margin-top:16px">Survived ${shoe_hands} hands · ${shoe_correct}/${shoe_correct+shoe_wrong} quizzes correct</div></div>`;
+  document.getElementById('shoe-answer-panel').classList.add('hidden');
+  document.getElementById('shoe-start-row').classList.remove('hidden');
+  const best = storage.get('best_shoe', 0);
+  if (shoe_hands > best) storage.set('best_shoe', shoe_hands);
+}
+
+// ============ MODE 5: BET SPREAD ============
+const SPREADS = {
+  '1-8':  { name: '1-8',  tiers: [{tc:'≤+1',bet:1},{tc:'+2',bet:2},{tc:'+3',bet:4},{tc:'+4',bet:6},{tc:'≥+5',bet:8}] },
+  '1-12': { name: '1-12', tiers: [{tc:'≤+1',bet:1},{tc:'+2',bet:2},{tc:'+3',bet:4},{tc:'+4',bet:8},{tc:'≥+5',bet:12}] },
+  '1-20': { name: '1-20', tiers: [{tc:'≤+1',bet:1},{tc:'+2',bet:4},{tc:'+3',bet:8},{tc:'+4',bet:12},{tc:'+5',bet:16},{tc:'≥+6',bet:20}] }
+};
+const SPREAD_BET_TABLES = {
+  '1-8':  tc => tc <= 1 ? 1 : tc === 2 ? 2 : tc === 3 ? 4 : tc === 4 ? 6 : 8,
+  '1-12': tc => tc <= 1 ? 1 : tc === 2 ? 2 : tc === 3 ? 4 : tc === 4 ? 8 : 12,
+  '1-20': tc => tc <= 1 ? 1 : tc === 2 ? 4 : tc === 3 ? 8 : tc === 4 ? 12 : tc === 5 ? 16 : 20
+};
+const CHIP_VALUES = [1, 2, 4, 6, 8, 12, 16, 20];
+
+let bs_round = 0;
+let bs_correct = 0;
+let bs_wrong = 0;
+let bs_spread = '1-8';
+let bs_currentAnswer = 0;
+let bs_timeout = null;
+let bs_locked = false;
+
+function bs_reset() {
+  bs_round = 0;
+  bs_correct = 0;
+  bs_wrong = 0;
+  bs_locked = false;
+  document.getElementById('bs-round').textContent = 1;
+  document.getElementById('bs-correct').textContent = 0;
+  document.getElementById('bs-wrong').textContent = 0;
+  document.getElementById('bs-tc').textContent = '—';
+  document.getElementById('bs-feedback').textContent = '';
+  document.getElementById('bs-start-row').classList.remove('hidden');
+  bs_renderTiers();
+  bs_renderChips();
+  document.querySelectorAll('#mode-betspread [data-spread]').forEach(b => {
+    b.onclick = () => {
+      if (bs_round > 0 && bs_round < 20) return;
+      document.querySelectorAll('#mode-betspread [data-spread]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      bs_spread = b.dataset.spread;
+      bs_renderTiers();
+      bs_renderChips();
+    };
+  });
+}
+
+function bs_renderTiers() {
+  const tiers = SPREADS[bs_spread].tiers;
+  document.getElementById('bs-tiers').innerHTML = tiers.map(t =>
+    `<div class="spread-tier"><div class="tc">TC ${t.tc}</div><div class="bet">${t.bet}u</div></div>`
+  ).join('');
+  document.getElementById('bs-tiers').style.gridTemplateColumns = `repeat(${tiers.length}, 1fr)`;
+}
+
+function bs_renderChips() {
+  // Show chips for values in the active spread
+  const max = bs_spread === '1-8' ? 8 : bs_spread === '1-12' ? 12 : 20;
+  const values = CHIP_VALUES.filter(v => v <= max);
+  document.getElementById('bs-chips').innerHTML = values.map(v =>
+    `<div class="chip" data-val="${v}" onclick="bs_pick(${v})">${v}</div>`
+  ).join('');
+}
+
+function bs_start() {
+  bs_round = 0;
+  bs_correct = 0;
+  bs_wrong = 0;
+  bs_locked = false;
+  document.getElementById('bs-correct').textContent = 0;
+  document.getElementById('bs-wrong').textContent = 0;
+  document.getElementById('bs-start-row').classList.add('hidden');
+  bs_nextRound();
+}
+
+function bs_nextRound() {
+  if (bs_round >= 20) { bs_end(); return; }
+  bs_round++;
+  bs_locked = false;
+  document.getElementById('bs-round').textContent = bs_round;
+  document.getElementById('bs-feedback').textContent = '';
+  // TC range: -3 to +7, weighted slightly positive so bet decisions matter
+  const pool = [-3,-2,-1,0,1,1,2,2,3,3,4,4,5,5,6,7];
+  const tc = pool[Math.floor(Math.random() * pool.length)];
+  bs_currentAnswer = SPREAD_BET_TABLES[bs_spread](tc);
+  document.getElementById('bs-tc').textContent = (tc >= 0 ? '+' : '') + tc;
+}
+
+function bs_pick(val) {
+  if (bs_locked) return;
+  bs_locked = true;
+  const chip = document.querySelector(`#bs-chips .chip[data-val="${val}"]`);
+  const fb = document.getElementById('bs-feedback');
+  if (val === bs_currentAnswer) {
+    bs_correct++;
+    chip.classList.add('correct-flash');
+    fb.textContent = `✓ ${val} units`;
+    fb.className = 'feedback correct';
+  } else {
+    bs_wrong++;
+    chip.classList.add('wrong-flash');
+    fb.textContent = `✗ Correct: ${bs_currentAnswer} units` + (bs_currentAnswer === 1 && val > 1 ? ' — never bet big on low counts' : '');
+    fb.className = 'feedback wrong';
+  }
+  document.getElementById('bs-correct').textContent = bs_correct;
+  document.getElementById('bs-wrong').textContent = bs_wrong;
+  bs_timeout = setTimeout(() => {
+    chip.classList.remove('correct-flash', 'wrong-flash');
+    bs_nextRound();
+  }, 1100);
+}
+
+function bs_end() {
+  document.getElementById('bs-tc').textContent = `${bs_correct}/20`;
+  document.getElementById('bs-feedback').textContent =
+    bs_correct >= 18 ? 'EXPERT — You can spread live' :
+    bs_correct >= 14 ? 'SOLID — Keep drilling' :
+    bs_correct >= 10 ? 'LEARNING — Memorize the tiers' :
+    'REVIEW THE TABLE — Every miss on a low count costs real money';
+  document.getElementById('bs-feedback').className = 'feedback';
+  document.getElementById('bs-start-row').classList.remove('hidden');
+  const best = storage.get('best_betspread', 0);
+  if (bs_correct > best) storage.set('best_betspread', bs_correct);
+}
+
+// Toggle debug RC overlay with 'd'
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'd' && e.ctrlKey) {
+    document.getElementById('debug-rc').classList.toggle('visible');
+  }
+  if (e.key === 'Escape') {
+    if (!document.getElementById('home').classList.contains('hidden')) return;
+    goHome();
+  }
+});
+
+updateBests();
+</script>
+</body>
+</html>
